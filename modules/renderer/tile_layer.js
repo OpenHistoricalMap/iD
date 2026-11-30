@@ -4,6 +4,8 @@ import { t } from '../core/localizer';
 import { geoScaleToZoom, geoVecLength } from '../geo';
 import { utilPrefixCSSProperty, utilTiler } from '../util';
 
+// https://css-tricks.com/snippets/html/base64-encode-of-1x1px-transparent-gif/
+const TRANSPARENT_PIXEL = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 
 export function rendererTileLayer(context) {
     var transformProp = utilPrefixCSSProperty('Transform');
@@ -126,7 +128,31 @@ export function rendererTileLayer(context) {
             d3_select(this)
                 .on('error', null)
                 .on('load', null);
+
+            // revoke the blob URL as soon as it's loaded
+            if (this.src.startsWith('blob:')) {
+                URL.revokeObjectURL(this.src);
+            }
+
             render(selection);
+        }
+
+        /** @this {HTMLImageElement} */
+        async function loadTile(d) {
+            if (d.source.type === 'cog') {
+                try {
+                    const blob = await d.source.renderCOGTile(d);
+                    this.src = blob ? URL.createObjectURL(blob) : TRANSPARENT_PIXEL;
+                } catch (ex) {
+                    console.error(ex);
+                    // mimic the <img /> component's onerror event
+                    this.dispatchEvent(new Event('error'));
+                }
+                return;
+            }
+
+            // normal tile
+            this.src = d.url;
         }
 
         function error(d3_event, d) {
@@ -201,7 +227,7 @@ export function rendererTileLayer(context) {
             .attr('draggable', 'false')
             .style('width', _tileSize + 'px')
             .style('height', _tileSize + 'px')
-            .attr('src', function(d) { return d.url; })
+            .each(loadTile)
             .on('error', error)
             .on('load', load)
           .merge(image)
