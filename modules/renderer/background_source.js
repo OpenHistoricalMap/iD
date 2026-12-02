@@ -7,6 +7,7 @@ import { utilQsString, utilStringQs } from '../util';
 import { utilAesDecrypt } from '../util/aes';
 import { IntervalTasksQueue } from '../util/IntervalTasksQueue';
 import { localeDateString } from '../util/date';
+import { loadCOGMetadataCached, renderTile } from './cog';
 
 var isRetina = window.devicePixelRatio && window.devicePixelRatio >= 2;
 
@@ -106,6 +107,10 @@ export function rendererBackgroundSource(data) {
         if (source.id === 'custom' || source.id === 'Bing') {
             _template = val;
         }
+        if (source.id === 'custom') {
+            // explicitly defined for the COG renderer
+            source.zoomExtent = [0, 22];
+        }
         return source;
     };
 
@@ -121,6 +126,9 @@ export function rendererBackgroundSource(data) {
             if (/SERVICE=WMS|\{(proj|wkid|bbox)\}/.test(result)) {
                 source.type = 'wms';
                 source.projection = 'EPSG:3857';  // guess
+            } else if (/^[^{}]+\.tiff?(\?|$)/i.test(result)) {
+                // [^{}] because you could have a TMS url using .tiff
+                source.type = 'cog';
             } else if (/\{(x|y)\}/.test(result)) {
                 source.type = 'tms';
             } else if (/\{u\}/.test(result)) {
@@ -200,6 +208,12 @@ export function rendererBackgroundSource(data) {
                 // only fetch retina tiles for retina screens
                 .replace(/\{@2x\}|\{r\}/, isRetina ? '@2x' : '');
 
+        } else if (source.type === 'cog') {
+            // every time uses the same URL, but we need to make it unique
+            // due to the dedup logic. Sadly this hash doesn't show up in
+            // the devtools, so it doesn't help with debugging.
+            return `${result}#${coord[2]}/${coord[0]}/${coord[1]}`;
+
         } else if (source.type === 'bing') {
             result = result
                 .replace('{u}', function() {
@@ -223,6 +237,14 @@ export function rendererBackgroundSource(data) {
 
 
         return result;
+    };
+
+
+    source.renderCOGTile = function(coord) {
+        return loadCOGMetadataCached(_template).then((metadata) => {
+            source.zoomExtent[1] = metadata.maxZoom;
+            return renderTile(_template, coord);
+        });
     };
 
 
