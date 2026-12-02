@@ -1,4 +1,4 @@
-import type { Vec2 } from './vector';
+import type { Vec2, Vec3 } from './vector';
 
 // constants
 var TAU = 2 * Math.PI;
@@ -87,4 +87,12 @@ export function geoSphericalClosestNode(nodes: iD.OsmNode[], point: Vec2) {
     } else {
         return null;
     }
+}
+
+/**  XYZ to lat/lon, from https://osm.wiki/Slippy_map_tilenames */
+export function geoTileToLonLat([x, y, z]: Vec3): Vec2 {
+  const n = 2 ** z;
+  const lon = x / n * 360 - 180;
+  const lat = Math.atan(Math.sinh(Math.PI * (1 - 2 * y / n))) * 180 / Math.PI;
+  return [lon, lat];
 }
