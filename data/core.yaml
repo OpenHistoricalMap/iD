@@ -2373,10 +2373,27 @@ en:
         terms: copyleft, copyright
       source_preset:
         label: Source
+      event:
+        label: Event Type
+        placeholder: fire, flood, battle, founding…
+        terms: kind, happening, incident
+        options:
+          founding: Founding
+          construction: Construction
+          fire: Fire
+          flood: Flood
+          battle: Battle
+          sack: Sack
+          destruction: Destruction
+          restoration: Restoration
+          other: Other
     presets:
       type/chronology:
         name: Chronology
         terms: history, timeline, movement, evolution, change
+      type/event:
+        name: Event
+        terms: battle, fire, flood, founding, happening, history, incident
   custom_community:
     _communities:
       openhistoricalmap: OpenHistoricalMap

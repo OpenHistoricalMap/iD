@@ -22,7 +22,7 @@ export { _mainPresetIndex as presetManager };
  */
 function setHistoricalDefaults(defaults) {
   if (defaults.relation) {
-    defaults.relation.unshift('type/chronology');
+    defaults.relation.unshift('type/chronology', 'type/event');
   }
 }
 
@@ -37,6 +37,18 @@ function addHistoricalPresets(presets) {
     geometry: ['relation'],
     tags: {
       type: 'chronology'
+    }
+  };
+
+  // A historical event, such as a fire or a battle. The affected features are members.
+  // https://wiki.openstreetmap.org/wiki/OpenHistoricalMap/Tags/Events
+  presets['type/event'] = {
+    icon: 'fas-calendar-days',
+    fields: ['name', 'event', 'start_date', 'end_date', 'wikidata'],
+    moreFields: ['description', 'source_preset'],
+    geometry: ['relation'],
+    tags: {
+      type: 'event'
     }
   };
 }
@@ -85,6 +97,13 @@ function addHistoricalFields(fields) {
       };
     }
   }
+
+  // Kind of event for type=event relations
+  fields.event = {
+    key: 'event',
+    type: 'combo',
+    options: ['founding', 'construction', 'fire', 'flood', 'battle', 'sack', 'destruction', 'restoration', 'other']
+  };
 
   fields.license = {
     key: 'license',
